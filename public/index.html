@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Каталог · Ігротека</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    /* Стилі перенесено з ihroteka-symfony/public/catalog.css; нижче додано лише блок фільтрів. */
+    * { box-sizing: border-box }
+    :root { color-scheme: light; --ink:#212d36; --muted:#526069; --paper:#f7f5ed; --line:#c5c9bb; --green:#194e45 }
+    body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.55 "Segoe UI",system-ui,sans-serif }
+    a { color:inherit; text-underline-offset:.2em }
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid #ce742d; outline-offset:3px }
+    header { border-bottom:1px solid var(--line) }
+    nav,main { width:min(70rem,92%); margin:auto }
+    nav,.section-head,.card footer { display:flex; align-items:center; justify-content:space-between; gap:1rem }
+    nav { min-height:4.5rem }
+    nav a { text-decoration:none }
+    nav a:hover { text-decoration:underline }
+    .brand { font-weight:750; font-size:1.35rem; letter-spacing:-.04em }
+    .brand span { color:var(--green); margin-right:.3rem }
+    main { padding:2rem 0 4rem }
+    .hero { background:var(--green); color:#fff9e4; padding:clamp(2rem,5vw,4rem); display:flex; align-items:center; justify-content:space-between; gap:2rem; border-radius:.65rem; overflow:hidden }
+    h1,h2,h3,p { margin:0 }
+    h1,h2,h3 { font-family:Georgia,"Times New Roman",serif; line-height:1.13 }
+    h1 { font-size:clamp(2.4rem,5.7vw,4.8rem); letter-spacing:-.045em }
+    .hero p { margin-top:1rem; max-width:30em; color:#e0ebdc }
+    .board { position:relative; flex:none; width:10rem; height:7.5rem; border:4px solid #ecdda9; transform:rotate(-9deg); background:repeating-conic-gradient(#d0c887 0 25%,#536f56 0 50%) 0 0 / 3rem 3rem; box-shadow:5px 5px #173a33 }
+    .board i { position:absolute; width:2.3rem; height:2.3rem; border-radius:50%; background:#f48655; border:3px solid #ffad7b; box-shadow:0 .2rem #954622; left:1.8rem; top:.4rem }
+    .board i:nth-child(2) { top:3.6rem; left:5.8rem }
+    .board i:nth-child(3) { top:2rem; left:4.3rem; background:#f4eaca; border-color:#fff7da; box-shadow:0 .2rem #937f59 }
+    .section-head { padding:2.4rem 0 1rem }
+    h2 { font-size:2rem }
+    .section-head span,.card p,.empty { color:var(--muted) }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18.5rem),1fr)); gap:1rem }
+    .card,.filters { background:#fffef9; border:1px solid var(--line); border-radius:.55rem; padding:1.5rem }
+    .card { display:flex; flex-direction:column }
+    .card:hover { border-color:var(--green) }
+    .category { align-self:start; color:var(--green); font-weight:650; font-size:.83rem }
+    h3 { font-size:1.7rem; margin:.7rem 0 }
+    .card p { flex:1; padding-bottom:1.4rem }
+    .card footer { border-top:1px solid var(--line); padding-top:.85rem; font-size:.9rem }
+    [role=alert] { color:#932f26 }
+
+    .filters { margin-top:1rem; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:1rem; align-items:end }
+    .filters label { display:block; font-weight:600; font-size:.9rem }
+    .filters input,.filters select,.filters button { display:block; width:100%; margin-top:.35rem; padding:.65rem .75rem; font:inherit; border-radius:.35rem; border:1px solid var(--line); background:#fff; color:inherit }
+    .filters button { background:transparent; border-color:var(--green); color:var(--green); font-weight:600; cursor:pointer }
+    .filters button:hover { background:var(--green); color:#fff }
+    @media(max-width:40rem) { .board { display:none } main { padding-top:1rem } }
+  </style>
+</head>
+<body>
+<header><nav aria-label="Головна навігація">
+  <a class="brand" href="/"><span aria-hidden="true">⚄</span> Ігротека</a>
+  <a href="/docs">API <span aria-hidden="true">↗</span></a>
+</nav></header>
+
+<main id="app">
+  <section class="hero">
+    <div><h1>Настільні ігри</h1><p>Оберіть гру за кількістю гравців і тривалістю партії.</p></div>
+    <div class="board" aria-hidden="true"><i></i><i></i><i></i></div>
+  </section>
+
+  <form class="filters" role="search" aria-label="Фільтри каталогу" @submit.prevent @reset.prevent="reset">
+    <label>Назва
+      <input v-model.trim="filters.q" type="search" placeholder="наприклад, ліс">
+    </label>
+    <label>Категорія
+      <select v-model="filters.category">
+        <option value="">Усі категорії</option>
+        <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+      </select>
+    </label>
+    <label>Гравців
+      <input v-model="filters.players" type="number" min="1" placeholder="будь-яка кількість">
+    </label>
+    <label>До хвилин
+      <input v-model="filters.max_minutes" type="number" min="1" placeholder="будь-яка тривалість">
+    </label>
+    <button type="reset">Скинути фільтри</button>
+  </form>
+
+  <div class="section-head">
+    <h2>На полиці</h2>
+    <span aria-live="polite">Знайдено: {{ games.length }}</span>
+  </div>
+
+  <p v-if="error" role="alert">{{ error }}</p>
+  <p v-else-if="!games.length" class="empty">За цими фільтрами ігор немає.</p>
+  <div v-else class="grid">
+    <article v-for="g in games" :key="g.id" class="card">
+      <span class="category">{{ g.category }}</span>
+      <h3>{{ g.title }}</h3>
+      <p>{{ g.description }}</p>
+      <footer>
+        <span>Гравці · {{ g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}–${g.maxPlayers}` }}</span>
+        <span>{{ g.minutes }} хв</span>
+      </footer>
+    </article>
+  </div>
+</main>
+
+<script>
+const { createApp, reactive, ref, watch, onMounted } = Vue;
+const empty = { q: '', category: '', players: '', max_minutes: '' };
+
+createApp({
+  setup() {
+    const filters = reactive({ ...empty });
+    const categories = ref([]);
+    const games = ref([]);
+    const error = ref('');
+    let pending;
+
+    async function getJson(url, signal) {
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(res.status === 400 ? 'Перевірте значення фільтрів.' : `Помилка сервера: ${res.status}`);
+      return res.json();
+    }
+
+    async function load() {
+      pending?.abort(); // відповідь на старіший запит не перезапише новішу
+      pending = new AbortController();
+      const params = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v !== null));
+      try {
+        games.value = await getJson(`/api/games?${params}`, pending.signal);
+        error.value = '';
+      } catch (e) {
+        if (e.name !== 'AbortError') error.value = e.message;
+      }
+    }
+
+    const reset = () => Object.assign(filters, empty);
+
+    watch(filters, load);
+    onMounted(async () => {
+      try { categories.value = await getJson('/api/categories'); } catch (e) { error.value = e.message; }
+      load();
+    });
+
+    return { filters, categories, games, error, reset };
+  },
+}).mount('#app');
+</script>
+</body>
+</html>

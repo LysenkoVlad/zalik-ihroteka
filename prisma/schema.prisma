@@ -1,0 +1,32 @@
+// Ті самі таблиці, що й у Symfony-проєкті (Doctrine): category і game.
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Category {
+  id    Int    @id @default(autoincrement())
+  name  String @db.VarChar(80)
+  games Game[]
+
+  @@map("category")
+}
+
+model Game {
+  id          Int      @id @default(autoincrement())
+  title       String   @db.VarChar(120)
+  description String   @db.Text
+  minPlayers  Int      @map("min_players")
+  maxPlayers  Int      @map("max_players")
+  minutes     Int
+  categoryId  Int      @map("category_id")
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@map("game")
+}
